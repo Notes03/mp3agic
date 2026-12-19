@@ -249,6 +249,36 @@ public record ID3Wrapper(ID3v1 id3v1Tag, ID3v2 id3v2Tag) {
     }
   }
 
+  public String getMixArtist() {
+    return id3v2Tag != null ? id3v2Tag.getMixArtist() : null;
+  }
+
+  public void setMixArtist(String mixArtist) {
+    if (id3v2Tag != null) {
+      id3v2Tag.setMixArtist(mixArtist);
+    }
+  }
+
+  public String getLyricist() {
+    return id3v2Tag != null ? id3v2Tag.getLyricist() : null;
+  }
+
+  public void setLyricist(String lyricist) {
+    if (id3v2Tag != null) {
+      id3v2Tag.setLyricist(lyricist);
+    }
+  }
+
+  public String getEngineer() {
+    return id3v2Tag != null ? id3v2Tag.getEngineer() : null;
+  }
+
+  public void setEngineer(String engineer) {
+    if (id3v2Tag != null) {
+      id3v2Tag.setEngineer(engineer);
+    }
+  }
+
   public byte[] getAlbumImage() {
     if (id3v2Tag != null) {
       return id3v2Tag.getAlbumImage();
@@ -263,6 +293,12 @@ public record ID3Wrapper(ID3v1 id3v1Tag, ID3v2 id3v2Tag) {
     }
   }
 
+  public void clearAlbumImage() {
+    if (id3v2Tag != null) {
+      id3v2Tag.clearAlbumImage();
+    }
+  }
+
   public String getAlbumImageMimeType() {
     if (id3v2Tag != null) {
       return id3v2Tag.getAlbumImageMimeType();
@@ -271,9 +307,31 @@ public record ID3Wrapper(ID3v1 id3v1Tag, ID3v2 id3v2Tag) {
     }
   }
 
+  public List<ID3v2PictureFrameData> getImages() {
+    return id3v2Tag != null ? id3v2Tag.getImages() : Collections.emptyList();
+  }
+
+  public void addImage(byte[] image, String mimeType, byte imageType, String imageDescription) {
+    if (id3v2Tag != null) {
+      id3v2Tag.addImage(image, mimeType, imageType, imageDescription);
+    }
+  }
+
+  public void removeImage(byte imageType) {
+    if (id3v2Tag != null) {
+      id3v2Tag.removeImage(imageType);
+    }
+  }
+
+  public void replaceImage(byte[] image, String mimeType, byte imageType, String imageDescription) {
+    if (id3v2Tag != null) {
+      id3v2Tag.replaceImage(image, mimeType, imageType, imageDescription);
+    }
+  }
+
   public void clearLyrics() {
     if (id3v2Tag != null) {
-      id3v2Tag.clearFrameSet(AbstractID3v2Tag.ID_TEXT_LYRICS);
+      id3v2Tag.setLyrics(null);
     }
   }
 
@@ -293,7 +351,9 @@ public record ID3Wrapper(ID3v1 id3v1Tag, ID3v2 id3v2Tag) {
 
   public void clearComment() {
     if (id3v2Tag != null) {
-      id3v2Tag.clearFrameSet(AbstractID3v2Tag.ID_COMMENT);
+      id3v2Tag.clearFrameSet(id3v2Tag.getObseleteFormat()
+        ? AbstractID3v2Tag.ID_COMMENT_OBSELETE
+        : AbstractID3v2Tag.ID_COMMENT);
     }
     if (id3v1Tag != null) {
       id3v1Tag.setComment(null);
@@ -302,13 +362,17 @@ public record ID3Wrapper(ID3v1 id3v1Tag, ID3v2 id3v2Tag) {
 
   public void clearCopyright() {
     if (id3v2Tag != null) {
-      id3v2Tag.clearFrameSet(AbstractID3v2Tag.ID_COPYRIGHT);
+      id3v2Tag.clearFrameSet(id3v2Tag.getObseleteFormat()
+        ? AbstractID3v2Tag.ID_COPYRIGHT_OBSELETE
+        : AbstractID3v2Tag.ID_COPYRIGHT);
     }
   }
 
   public void clearEncoder() {
     if (id3v2Tag != null) {
-      id3v2Tag.clearFrameSet(AbstractID3v2Tag.ID_ENCODER);
+      id3v2Tag.clearFrameSet(id3v2Tag.getObseleteFormat()
+        ? AbstractID3v2Tag.ID_ENCODER_OBSELETE
+        : AbstractID3v2Tag.ID_ENCODER);
     }
   }
 

@@ -64,6 +64,11 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
   public static final String ID_CONDUCTOR_REFINEMENT = "TPE3";
   public static final String ID_SUBTITLE_DESCRIPTION_REFINEMENT = "TIT3";
   public static final String ID_LENGTH = "TLEN";
+  public static final String ID_MIX_ARTIST = "TPE4";
+  public static final String ID_MIX_ARTIST_OBSELETE = "TP4";
+  public static final String ID_LYRICIST = "TEXT";
+  public static final String ID_LYRICIST_OBSELETE = "TXT";
+  public static final String ID_ENGINEER_DESCRIPTION = "Engineer";
 
   public static final byte PICTURETYPE_OTHER = 0x0;
   public static final byte PICTURETYPE_32PXICON = 0x1;
@@ -229,6 +234,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setConductorRefinement(String conductor) {
+    clearFrameIfEmpty(ID_CONDUCTOR_REFINEMENT, conductor);
     if (conductor != null && !conductor.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(conductor));
@@ -245,6 +251,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setSubtitleRefinement(String subtitle) {
+    clearFrameIfEmpty(ID_SUBTITLE_DESCRIPTION_REFINEMENT, subtitle);
     if (subtitle != null && !subtitle.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(subtitle));
@@ -261,10 +268,59 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setEncLength(String length) {
+    clearFrameIfEmpty(ID_LENGTH, length);
     if (length != null && !length.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(length));
       addFrame(createFrame(ID_LENGTH, frameData.toBytes()), true);
+    }
+  }
+
+  @Override
+  public String getMixArtist() {
+    ID3v2TextFrameData frameData = extractTextFrameData(obseleteFormat ? ID_MIX_ARTIST_OBSELETE : ID_MIX_ARTIST);
+    if (frameData != null && frameData.getText() != null) return frameData.getText().toString();
+    return null;
+  }
+
+  @Override
+  public void setMixArtist(String mixArtist) {
+    clearFrameIfEmpty(obseleteFormat ? ID_MIX_ARTIST_OBSELETE : ID_MIX_ARTIST, mixArtist);
+    if (mixArtist != null && !mixArtist.isEmpty()) {
+      invalidateDataLength();
+      ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(mixArtist));
+      addFrame(createFrame(obseleteFormat ? ID_MIX_ARTIST_OBSELETE : ID_MIX_ARTIST, frameData.toBytes()), true);
+    }
+  }
+
+  @Override
+  public String getLyricist() {
+    ID3v2TextFrameData frameData = extractTextFrameData(obseleteFormat ? ID_LYRICIST_OBSELETE : ID_LYRICIST);
+    if (frameData != null && frameData.getText() != null) return frameData.getText().toString();
+    return null;
+  }
+
+  @Override
+  public void setLyricist(String lyricist) {
+    clearFrameIfEmpty(obseleteFormat ? ID_LYRICIST_OBSELETE : ID_LYRICIST, lyricist);
+    if (lyricist != null && !lyricist.isEmpty()) {
+      invalidateDataLength();
+      ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(lyricist));
+      addFrame(createFrame(obseleteFormat ? ID_LYRICIST_OBSELETE : ID_LYRICIST, frameData.toBytes()), true);
+    }
+  }
+
+  @Override
+  public String getEngineer() {
+    return getCustomText(ID_ENGINEER_DESCRIPTION);
+  }
+
+  @Override
+  public void setEngineer(String engineer) {
+    if (engineer == null || engineer.isEmpty()) clearCustomText(ID_ENGINEER_DESCRIPTION);
+    if (engineer != null && !engineer.isEmpty()) {
+      invalidateDataLength();
+      setCustomText(ID_ENGINEER_DESCRIPTION, engineer);
     }
   }
 
@@ -277,6 +333,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setTrack(String track) {
+    clearFrameIfEmpty(obseleteFormat ? ID_TRACK_OBSELETE : ID_TRACK, track);
     if (track != null && !track.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(track));
@@ -293,6 +350,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setPartOfSet(String partOfSet) {
+    clearFrameIfEmpty(obseleteFormat ? ID_PART_OF_SET_OBSELETE : ID_PART_OF_SET, partOfSet);
     if (partOfSet != null && !partOfSet.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(partOfSet));
@@ -324,6 +382,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setGrouping(String grouping) {
+    clearFrameIfEmpty(obseleteFormat ? ID_GROUPING_OBSELETE : ID_GROUPING, grouping);
     if (grouping != null && !grouping.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(grouping));
@@ -340,6 +399,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setArtist(String artist) {
+    clearFrameIfEmpty(obseleteFormat ? ID_ARTIST_OBSELETE : ID_ARTIST, artist);
     if (artist != null && !artist.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(artist));
@@ -365,6 +425,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setAlbumArtist(String albumArtist) {
+    clearFrameIfEmpty(obseleteFormat ? ID_ALBUM_ARTIST_OBSELETE : ID_ALBUM_ARTIST, albumArtist);
     if (albumArtist != null && !albumArtist.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(albumArtist));
@@ -381,6 +442,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setTitle(String title) {
+    clearFrameIfEmpty(obseleteFormat ? ID_TITLE_OBSELETE : ID_TITLE, title);
     if (title != null && !title.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(title));
@@ -397,6 +459,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setAlbum(String album) {
+    clearFrameIfEmpty(obseleteFormat ? ID_ALBUM_OBSELETE : ID_ALBUM, album);
     if (album != null && !album.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(album));
@@ -413,6 +476,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setYear(String year) {
+    clearFrameIfEmpty(obseleteFormat ? ID_YEAR_OBSELETE : ID_YEAR, year);
     if (year != null && !year.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(year));
@@ -429,6 +493,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setDate(String date) {
+    clearFrameIfEmpty(obseleteFormat ? ID_DATE_OBSELETE : ID_DATE, date);
     if (date != null && !date.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(date));
@@ -454,7 +519,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(combinedGenre));
       addFrame(createFrame(ID_GENRE, frameData.toBytes()), true);
     } else {
-      // TODO remove frame?
+      clearFrameSet(obseleteFormat ? ID_GENRE_OBSELETE : ID_GENRE);
     }
   }
 
@@ -479,6 +544,8 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(Integer.toString(bpm)));
       addFrame(createFrame(ID_BPM, frameData.toBytes()), true);
+    } else {
+      clearFrameSet(obseleteFormat ? ID_BPM_OBSELETE : ID_BPM);
     }
   }
 
@@ -493,6 +560,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setKey(String key) {
+    clearFrameIfEmpty(obseleteFormat ? ID_KEY_OBSELETE : ID_KEY, key);
     if (key != null && !key.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(key));
@@ -523,8 +591,13 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setGenreDescription(String text) throws IllegalArgumentException {
+    if (text == null || text.isEmpty()) {
+      clearFrameSet(obseleteFormat ? ID_GENRE_OBSELETE : ID_GENRE);
+      return;
+    }
     int genreNum = ID3v1Genres.matchGenreDescription(text);
     if (genreNum < 0) {
+      invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(text));
       addFrame(createFrame(ID_GENRE, frameData.toBytes()), true);
     } else {
@@ -541,6 +614,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setComment(String comment) {
+    if (comment == null || comment.isEmpty()) clearComment(false);
     if (comment != null && !comment.isEmpty()) {
       invalidateDataLength();
       ID3v2CommentFrameData frameData = new ID3v2CommentFrameData(useFrameUnsynchronisation(), "eng", null, new EncodedText(comment));
@@ -557,6 +631,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setItunesComment(String itunesComment) {
+    if (itunesComment == null || itunesComment.isEmpty()) clearComment(true);
     if (itunesComment != null && !itunesComment.isEmpty()) {
       invalidateDataLength();
       ID3v2CommentFrameData frameData = new ID3v2CommentFrameData(useFrameUnsynchronisation(), "eng", new EncodedText(ITUNES_COMMENT_DESCRIPTION), new EncodedText(itunesComment));
@@ -580,6 +655,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setLyrics(String lyrics) {
+    clearFrameIfEmpty(ID_TEXT_LYRICS, lyrics);
     if (lyrics != null && !lyrics.isEmpty()) {
       invalidateDataLength();
       ID3v2CommentFrameData frameData = new ID3v2CommentFrameData(useFrameUnsynchronisation(), "xxx", null, new EncodedText(lyrics));
@@ -596,6 +672,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setComposer(String composer) {
+    clearFrameIfEmpty(obseleteFormat ? ID_COMPOSER_OBSELETE : ID_COMPOSER, composer);
     if (composer != null && !composer.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(composer));
@@ -612,6 +689,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setPublisher(String publisher) {
+    clearFrameIfEmpty(obseleteFormat ? ID_PUBLISHER_OBSELETE : ID_PUBLISHER, publisher);
     if (publisher != null && !publisher.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(publisher));
@@ -628,6 +706,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setOriginalArtist(String originalArtist) {
+    clearFrameIfEmpty(obseleteFormat ? ID_ORIGINAL_ARTIST_OBSELETE : ID_ORIGINAL_ARTIST, originalArtist);
     if (originalArtist != null && !originalArtist.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(originalArtist));
@@ -644,6 +723,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setCopyright(String copyright) {
+    clearFrameIfEmpty(obseleteFormat ? ID_COPYRIGHT_OBSELETE : ID_COPYRIGHT, copyright);
     if (copyright != null && !copyright.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(copyright));
@@ -660,6 +740,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setArtistUrl(String url) {
+    clearFrameIfEmpty(ID_ARTIST_URL, url);
     if (url != null && !url.isEmpty()) {
       invalidateDataLength();
       ID3v2WWWFrameData frameData = new ID3v2WWWFrameData(useFrameUnsynchronisation(), url);
@@ -676,6 +757,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setCommercialUrl(String url) {
+    clearFrameIfEmpty(ID_COMMERCIAL_URL, url);
     if (url != null && !url.isEmpty()) {
       invalidateDataLength();
       ID3v2WWWFrameData frameData = new ID3v2WWWFrameData(useFrameUnsynchronisation(), url);
@@ -692,6 +774,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setCopyrightUrl(String url) {
+    clearFrameIfEmpty(ID_COPYRIGHT_URL, url);
     if (url != null && !url.isEmpty()) {
       invalidateDataLength();
       ID3v2WWWFrameData frameData = new ID3v2WWWFrameData(useFrameUnsynchronisation(), url);
@@ -715,6 +798,11 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setCustomText(String description, String value) {
+    if (value == null || value.isEmpty()) {
+      clearCustomText(description);
+      return;
+    }
+    invalidateDataLength();
     ID3v2TXXXFrameData.createOrAddField(
       frameSets,
       unsynchronisation,
@@ -732,6 +820,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setAudiofileUrl(String url) {
+    clearFrameIfEmpty(ID_AUDIOFILE_URL, url);
     if (url != null && !url.isEmpty()) {
       invalidateDataLength();
       ID3v2WWWFrameData frameData = new ID3v2WWWFrameData(useFrameUnsynchronisation(), url);
@@ -748,6 +837,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setAudioSourceUrl(String url) {
+    clearFrameIfEmpty(ID_AUDIOSOURCE_URL, url);
     if (url != null && !url.isEmpty()) {
       invalidateDataLength();
       ID3v2WWWFrameData frameData = new ID3v2WWWFrameData(useFrameUnsynchronisation(), url);
@@ -764,6 +854,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setRadiostationUrl(String url) {
+    clearFrameIfEmpty(ID_RADIOSTATION_URL, url);
     if (url != null && !url.isEmpty()) {
       invalidateDataLength();
       ID3v2WWWFrameData frameData = new ID3v2WWWFrameData(useFrameUnsynchronisation(), url);
@@ -780,6 +871,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setPaymentUrl(String url) {
+    clearFrameIfEmpty(ID_PAYMENT_URL, url);
     if (url != null && !url.isEmpty()) {
       invalidateDataLength();
       ID3v2WWWFrameData frameData = new ID3v2WWWFrameData(useFrameUnsynchronisation(), url);
@@ -796,6 +888,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setPublisherUrl(String url) {
+    clearFrameIfEmpty(ID_PUBLISHER_URL, url);
     if (url != null && !url.isEmpty()) {
       invalidateDataLength();
       ID3v2WWWFrameData frameData = new ID3v2WWWFrameData(useFrameUnsynchronisation(), url);
@@ -812,6 +905,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setUrl(String url) {
+    clearFrameIfEmpty(obseleteFormat ? ID_URL_OBSELETE : ID_URL, url);
     if (url != null && !url.isEmpty()) {
       invalidateDataLength();
       ID3v2UrlFrameData frameData = new ID3v2UrlFrameData(useFrameUnsynchronisation(), null, url);
@@ -830,16 +924,11 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setChapters(ArrayList<ID3v2ChapterFrameData> chapters) {
-    if (chapters != null) {
+    clearFrameSet(ID_CHAPTER);
+    if (chapters != null && !chapters.isEmpty()) {
       invalidateDataLength();
-      boolean first = true;
       for (ID3v2ChapterFrameData chapter : chapters) {
-        if (first) {
-          first = false;
-          addFrame(createFrame(ID_CHAPTER, chapter.toBytes()), true);
-        } else {
-          addFrame(createFrame(ID_CHAPTER, chapter.toBytes()), false);
-        }
+        addFrame(createFrame(ID_CHAPTER, chapter.toBytes()), false);
       }
     }
   }
@@ -855,16 +944,11 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setChapterTOC(ArrayList<ID3v2ChapterTOCFrameData> toc) {
-    if (toc != null) {
+    clearFrameSet(ID_CHAPTER_TOC);
+    if (toc != null && !toc.isEmpty()) {
       invalidateDataLength();
-      boolean first = true;
       for (ID3v2ChapterTOCFrameData ct : toc) {
-        if (first) {
-          first = false;
-          addFrame(createFrame(ID_CHAPTER_TOC, ct.toBytes()), true);
-        } else {
-          addFrame(createFrame(ID_CHAPTER_TOC, ct.toBytes()), false);
-        }
+        addFrame(createFrame(ID_CHAPTER_TOC, ct.toBytes()), false);
       }
     }
   }
@@ -878,6 +962,7 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setEncoder(String encoder) {
+    clearFrameIfEmpty(obseleteFormat ? ID_ENCODER_OBSELETE : ID_ENCODER, encoder);
     if (encoder != null && !encoder.isEmpty()) {
       invalidateDataLength();
       ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(encoder));
@@ -899,13 +984,18 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setAlbumImage(byte[] albumImage, String mimeType, byte imageType, String imageDescription) {
+    if (albumImage == null || albumImage.length == 0) {
+      removeImage(imageType);
+      return;
+    }
     if (albumImage != null && albumImage.length > 0 && mimeType != null && !mimeType.isEmpty()) {
+      removeImage(imageType);
       invalidateDataLength();
       ID3v2PictureFrameData frameData = new ID3v2PictureFrameData(
         useFrameUnsynchronisation(), mimeType, imageType,
         null == imageDescription ? null : new EncodedText(imageDescription),
         albumImage);
-      addFrame(createFrame(ID_IMAGE, frameData.toBytes()), true);
+      addFrame(createFrame(ID_IMAGE, frameData.toBytes()), false);
     }
   }
 
@@ -927,6 +1017,50 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
   }
 
   @Override
+  public List<ID3v2PictureFrameData> getImages() {
+    String imageFrameId = obseleteFormat ? ID_IMAGE_OBSELETE : ID_IMAGE;
+    ID3v2FrameSet frameSet = frameSets.get(imageFrameId);
+    if (frameSet == null) return Collections.emptyList();
+
+    List<ID3v2PictureFrameData> images = new ArrayList<>();
+    for (ID3v2Frame frame : frameSet.getFrames()) {
+      try {
+        ID3v2PictureFrameData imageData = obseleteFormat
+          ? new ID3v2ObseletePictureFrameData(useFrameUnsynchronisation(), frame.getData())
+          : new ID3v2PictureFrameData(useFrameUnsynchronisation(), frame.getData());
+        images.add(imageData);
+      } catch (InvalidDataException e) {
+        // Ignore invalid image frames while preserving them in the tag.
+      }
+    }
+    return Collections.unmodifiableList(images);
+  }
+
+  @Override
+  public void removeImage(byte imageType) {
+    String imageFrameId = obseleteFormat ? ID_IMAGE_OBSELETE : ID_IMAGE;
+    ID3v2FrameSet frameSet = frameSets.get(imageFrameId);
+    if (frameSet == null) return;
+
+    boolean removed = frameSet.getFrames().removeIf(frame -> isImageType(frame, imageType));
+    if (removed) {
+      invalidateDataLength();
+      if (frameSet.getFrames().isEmpty()) frameSets.remove(imageFrameId);
+    }
+  }
+
+  private boolean isImageType(ID3v2Frame frame, byte imageType) {
+    try {
+      ID3v2PictureFrameData imageData = obseleteFormat
+        ? new ID3v2ObseletePictureFrameData(useFrameUnsynchronisation(), frame.getData())
+        : new ID3v2PictureFrameData(useFrameUnsynchronisation(), frame.getData());
+      return imageData.getPictureType() == imageType;
+    } catch (InvalidDataException e) {
+      return false;
+    }
+  }
+
+  @Override
   public String getAlbumImageMimeType() {
     ID3v2PictureFrameData frameData = createPictureFrameData(obseleteFormat ? ID_IMAGE_OBSELETE : ID_IMAGE);
     if (frameData != null && frameData.getMimeType() != null) return frameData.getMimeType();
@@ -937,6 +1071,53 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
   public void clearFrameSet(String id) {
     if (frameSets.remove(id) != null) {
       invalidateDataLength();
+    }
+  }
+
+  private void clearFrameIfEmpty(String id, String value) {
+    if (value == null || value.isEmpty()) clearFrameSet(id);
+  }
+
+  private void clearCustomText(String description) {
+    if (description == null) return;
+    ID3v2FrameSet frameSet = frameSets.get(ID3v2TXXXFrameData.ID_FIELD);
+    if (frameSet == null) return;
+
+    boolean removed = frameSet.getFrames().removeIf(frame -> {
+      try {
+        ID3v2TXXXFrameData textFrameData = new ID3v2TXXXFrameData(useFrameUnsynchronisation(), frame.getData());
+        return description.equals(textFrameData.getDescription().toString());
+      } catch (InvalidDataException e) {
+        return false;
+      }
+    });
+    if (removed) {
+      invalidateDataLength();
+      if (frameSet.getFrames().isEmpty()) frameSets.remove(ID3v2TXXXFrameData.ID_FIELD);
+    }
+  }
+
+  private void clearComment(boolean itunes) {
+    String commentFrameId = obseleteFormat ? ID_COMMENT_OBSELETE : ID_COMMENT;
+    ID3v2FrameSet frameSet = frameSets.get(commentFrameId);
+    if (frameSet == null) return;
+    if (!itunes) {
+      clearFrameSet(commentFrameId);
+      return;
+    }
+
+    boolean removed = frameSet.getFrames().removeIf(frame -> {
+      try {
+        ID3v2CommentFrameData commentFrameData = new ID3v2CommentFrameData(useFrameUnsynchronisation(), frame.getData());
+        return commentFrameData.getDescription() != null
+          && ITUNES_COMMENT_DESCRIPTION.equals(commentFrameData.getDescription().toString());
+      } catch (InvalidDataException e) {
+        return false;
+      }
+    });
+    if (removed) {
+      invalidateDataLength();
+      if (frameSet.getFrames().isEmpty()) frameSets.remove(commentFrameId);
     }
   }
 
@@ -1223,11 +1404,14 @@ public abstract class AbstractID3v2Tag implements ID3v2 {
 
   @Override
   public void setUserDefined(String id, String value) {
-    if (id != null && value != null) {
-      invalidateDataLength();
-      ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(value));
-      addFrame(createFrame(id, frameData.toBytes()), true);
+    if (id == null) return;
+    if (value == null || value.isEmpty()) {
+      clearFrameSet(id);
+      return;
     }
+    invalidateDataLength();
+    ID3v2TextFrameData frameData = new ID3v2TextFrameData(useFrameUnsynchronisation(), new EncodedText(value));
+    addFrame(createFrame(id, frameData.toBytes()), true);
   }
 
 

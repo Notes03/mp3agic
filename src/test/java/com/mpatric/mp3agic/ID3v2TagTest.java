@@ -519,6 +519,76 @@ public class ID3v2TagTest {
   }
 
   @Test
+  public void shouldRemoveGenreWhenSetToUnsetValue() {
+    ID3v2 id3tag = new ID3v24Tag();
+    id3tag.setGenre(17);
+
+    id3tag.setGenre(-1);
+
+    assertEquals(-1, id3tag.getGenre());
+    assertFalse(id3tag.getFrameSets().containsKey("TCON"));
+  }
+
+  @Test
+  public void shouldClearTextFieldWhenSetToNullOrEmpty() {
+    ID3v2 id3tag = new ID3v24Tag();
+    id3tag.setTitle("Old title");
+    id3tag.setTitle("");
+    assertNull(id3tag.getTitle());
+
+    id3tag.setTitle("Another title");
+    id3tag.setTitle(null);
+    assertNull(id3tag.getTitle());
+  }
+
+  @Test
+  public void shouldClearCustomAndUserDefinedFields() {
+    ID3v2 id3tag = new ID3v24Tag();
+    id3tag.setCustomText("Project", "Keep this");
+    id3tag.setCustomText("Engineer Notes", "Keep this too");
+    id3tag.setCustomText("Comment", "Remove this");
+    id3tag.setCustomText("Comment", null);
+    id3tag.setEngineer("Remove engineer");
+    id3tag.setEngineer(null);
+    id3tag.setUserDefined("TOWN", "Value");
+
+    assertNull(id3tag.getCustomText("Comment"));
+    assertNull(id3tag.getEngineer());
+    assertEquals("Keep this", id3tag.getCustomText("Project"));
+    assertEquals("Keep this too", id3tag.getCustomText("Engineer Notes"));
+    assertEquals("Value", id3tag.getUserDefined("TOWN"));
+
+    id3tag.setUserDefined("TOWN", "");
+
+    assertNull(id3tag.getUserDefined("TOWN"));
+  }
+
+  @Test
+  public void shouldManageMultipleImagesByPictureType() throws Exception {
+    ID3v2 id3tag = new ID3v24Tag();
+    id3tag.addImage(new byte[]{1, 2}, "image/png", (byte) 3, "Front cover");
+    id3tag.addImage(new byte[]{3, 4}, "image/jpeg", (byte) 4, "Back cover");
+
+    assertEquals(2, id3tag.getImages().size());
+    assertEquals("Front cover", id3tag.getImages().get(0).getDescription().toString());
+    assertEquals("image/jpeg", id3tag.getImages().get(1).getMimeType());
+
+    id3tag.setAlbumImage(new byte[]{7, 8}, "image/png", (byte) 3, "Replacement front cover");
+    assertEquals(2, id3tag.getImages().size());
+    assertTrue(id3tag.getImages().stream()
+      .anyMatch(image -> "Back cover".equals(image.getDescription().toString())));
+
+    id3tag.removeImage((byte) 4);
+    id3tag.replaceImage(new byte[]{5, 6}, "image/jpeg", (byte) 3, "Updated cover");
+
+    ID3v2 copy = ID3v2TagFactory.createTag(id3tag.toBytes());
+    assertEquals(1, copy.getImages().size());
+    assertEquals("Updated cover", copy.getImages().get(0).getDescription().toString());
+    assertArrayEquals(new byte[]{5, 6}, copy.getImages().get(0).getImageData());
+    assertEquals("image/jpeg", copy.getImages().get(0).getMimeType());
+  }
+
+  @Test
   public void shouldGetSetCustomText() throws Exception {
     Mp3File mp3File = new Mp3File("src/test/resources/v23tagwithchapters.mp3");
     ID3v2 id3tag = mp3File.getId3v2Tag();
@@ -526,6 +596,58 @@ public class ID3v2TagTest {
 
     id3tag.setCustomText("foo", "bar");
     assertEquals("bar", id3tag.getCustomText("foo"));
+  }
+
+  @Test
+  public void shouldRoundTripAdditionalContributorFields() throws Exception {
+    ID3v2 id3tag = new ID3v24Tag();
+    id3tag.setMixArtist("Mélangeur");
+    id3tag.setLyricist("Parolier");
+    id3tag.setEngineer("Tonmeister");
+    id3tag.setEncoder("LAME");
+
+    ID3v2 id3tagCopy = ID3v2TagFactory.createTag(id3tag.toBytes());
+
+    assertEquals("Mélangeur", id3tagCopy.getMixArtist());
+    assertEquals("Parolier", id3tagCopy.getLyricist());
+    assertEquals("Tonmeister", id3tagCopy.getEngineer());
+    assertEquals("LAME", id3tagCopy.getEncoder());
+    assertTrue(id3tagCopy.getFrameSets().containsKey("TPE4"));
+    assertTrue(id3tagCopy.getFrameSets().containsKey("TEXT"));
+    assertTrue(id3tagCopy.getFrameSets().containsKey("TXXX"));
+  }
+
+  @Test
+  public void shouldReadAdditionalContributorFieldsFromObsoleteId3v22Tag() throws Exception {
+    byte[] mixArtistFrame = createObsoleteTextFrame("TP4", "Mixer");
+    byte[] lyricistFrame = createObsoleteTextFrame("TXT", "Lyricist");
+    byte[] tagBytes = new byte[10 + mixArtistFrame.length + lyricistFrame.length];
+    tagBytes[0] = 'I';
+    tagBytes[1] = 'D';
+    tagBytes[2] = '3';
+    tagBytes[3] = 2;
+    BufferTools.packSynchsafeInteger(mixArtistFrame.length + lyricistFrame.length, tagBytes, 6);
+    System.arraycopy(mixArtistFrame, 0, tagBytes, 10, mixArtistFrame.length);
+    System.arraycopy(lyricistFrame, 0, tagBytes, 10 + mixArtistFrame.length, lyricistFrame.length);
+
+    ID3v2 id3tag = ID3v2TagFactory.createTag(tagBytes);
+
+    assertTrue(id3tag.getObseleteFormat());
+    assertEquals("Mixer", id3tag.getMixArtist());
+    assertEquals("Lyricist", id3tag.getLyricist());
+  }
+
+  private byte[] createObsoleteTextFrame(String id, String value) {
+    byte[] frameData = new ID3v2TextFrameData(false, new EncodedText(value)).toBytes();
+    byte[] frame = new byte[6 + frameData.length];
+    for (int i = 0; i < 3; i++) {
+      frame[i] = (byte) id.charAt(i);
+    }
+    frame[3] = (byte) (frameData.length >> 16);
+    frame[4] = (byte) (frameData.length >> 8);
+    frame[5] = (byte) frameData.length;
+    System.arraycopy(frameData, 0, frame, 6, frameData.length);
+    return frame;
   }
 
 

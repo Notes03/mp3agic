@@ -836,6 +836,33 @@ public class ID3WrapperTest {
   }
   //endregion
 
+  @Test
+  public void shouldExposeAdditionalContributorFields() {
+    ID3Wrapper wrapper = new ID3Wrapper(null, new ID3v24Tag());
+    wrapper.setMixArtist("Mixer");
+    wrapper.setLyricist("Lyricist");
+    wrapper.setEngineer("Engineer");
+
+    assertEquals("Mixer", wrapper.getMixArtist());
+    assertEquals("Lyricist", wrapper.getLyricist());
+    assertEquals("Engineer", wrapper.getEngineer());
+  }
+
+  @Test
+  public void shouldExposeMultipleImageManagement() {
+    ID3Wrapper wrapper = new ID3Wrapper(null, new ID3v24Tag());
+    wrapper.addImage(new byte[]{1, 2}, "image/png", (byte) 3, "Front cover");
+    wrapper.addImage(new byte[]{3, 4}, "image/jpeg", (byte) 4, "Back cover");
+
+    assertEquals(2, wrapper.getImages().size());
+
+    wrapper.replaceImage(new byte[]{5, 6}, "image/jpeg", (byte) 3, "Updated front cover");
+    wrapper.removeImage((byte) 4);
+
+    assertEquals(1, wrapper.getImages().size());
+    assertEquals("Updated front cover", wrapper.getImages().get(0).getDescription().toString());
+  }
+
   //region getAlbumImage and getAlbumImageMimeType
   @Test
   public void getAlbumImageReturnsV2TagsAlbumImage() {

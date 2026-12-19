@@ -1,6 +1,7 @@
 package com.mpatric.mp3agic;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -118,6 +119,18 @@ public interface ID3v2 extends ID3v1 {
 
   void addImage(byte[] image, String mimeType, byte imageType, String imageDescription);
 
+  default List<ID3v2PictureFrameData> getImages() {
+    return Collections.emptyList();
+  }
+
+  default void removeImage(byte imageType) {
+  }
+
+  default void replaceImage(byte[] image, String mimeType, byte imageType, String imageDescription) {
+    removeImage(imageType);
+    addImage(image, mimeType, imageType, imageDescription);
+  }
+
   String getCustomText(String description);
 
   void setCustomText(String description, String value);
@@ -182,4 +195,31 @@ public interface ID3v2 extends ID3v1 {
   String getEncLength();
 
   void setEncLength(String length);
+
+  // TPE4 - Interpreted, remixed, or otherwise modified by
+  default String getMixArtist() {
+    return getUserDefined("TPE4");
+  }
+
+  default void setMixArtist(String mixArtist) {
+    setUserDefined("TPE4", mixArtist);
+  }
+
+  // TEXT - Lyricist / text writer
+  default String getLyricist() {
+    return getUserDefined("TEXT");
+  }
+
+  default void setLyricist(String lyricist) {
+    setUserDefined("TEXT", lyricist);
+  }
+
+  // Engineer is stored as a user-defined text field because ID3 has no dedicated frame for it.
+  default String getEngineer() {
+    return getCustomText("Engineer");
+  }
+
+  default void setEngineer(String engineer) {
+    setCustomText("Engineer", engineer);
+  }
 }

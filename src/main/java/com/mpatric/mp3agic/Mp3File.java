@@ -2,14 +2,14 @@ package com.mpatric.mp3agic;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.channels.SeekableByteChannel;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -22,9 +22,9 @@ public class Mp3File extends FileWrapper {
   private static final int XING_MARKER_OFFSET_3 = 36;
   private final Map<Integer, MutableInteger> bitrates = new HashMap<>();
   protected int bufferLength;
-  private int xingOffset = -1;
-  private int startOffset = -1;
-  private int endOffset = -1;
+  private long xingOffset = -1;
+  private long startOffset = -1;
+  private long endOffset = -1;
   private int frameCount = 0;
   private int xingBitrate;
   private double bitrate = 0;
@@ -92,10 +92,18 @@ public class Mp3File extends FileWrapper {
   }
 
   public int getStartOffset() {
+    return Math.toIntExact(startOffset);
+  }
+
+  public long getStartOffsetLong() {
     return startOffset;
   }
 
   public int getEndOffset() {
+    return Math.toIntExact(endOffset);
+  }
+
+  public long getEndOffsetLong() {
     return endOffset;
   }
 
@@ -156,6 +164,10 @@ public class Mp3File extends FileWrapper {
   }
 
   public int getXingOffset() {
+    return Math.toIntExact(xingOffset);
+  }
+
+  public long getXingOffsetLong() {
     return xingOffset;
   }
 
@@ -216,27 +228,53 @@ public class Mp3File extends FileWrapper {
   }
 
   public void save(Path newFilename) throws IOException, NotSupportedException {
-    //if (path.toAbsolutePath().compareTo(newFilename.toAbsolutePath()) == 0) {
-    //  throw new IllegalArgumentException("Save filename same as source filename");
-    //}
-    byte[] frames = readMPegFrames();
-    try (SeekableByteChannel saveFile = Files.newByteChannel(newFilename, EnumSet.of(StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE))) {
-      if (hasId3v2Tag()) {
-        ByteBuffer byteBuffer = ByteBuffer.wrap(id3v2Tag.toBytes());
-        byteBuffer.rewind();
-        saveFile.write(byteBuffer);
+    Path destination = newFilename.toAbsolutePath();
+    if (path.toAbsolutePath().normalize().equals(destination.normalize())) {
+      throw new IllegalArgumentException("Save filename same as source filename");
+    }
+    Path temporaryFile = Files.createTempFile(destination.getParent(), "mp3agic-", ".tmp");
+    boolean moved = false;
+    try {
+      try (SeekableByteChannel saveFile = Files.newByteChannel(temporaryFile, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+        if (hasId3v2Tag()) {
+          writeFully(saveFile, ByteBuffer.wrap(id3v2Tag.toBytes()));
+        }
+        saveMpegFrames(saveFile);
+        if (hasCustomTag()) {
+          writeFully(saveFile, ByteBuffer.wrap(customTag));
+        }
+        if (hasId3v1Tag()) {
+          writeFully(saveFile, ByteBuffer.wrap(id3v1Tag.toBytes()));
+        }
       }
-      saveMpegFrames(saveFile, frames);
-      if (hasCustomTag()) {
-        ByteBuffer byteBuffer = ByteBuffer.wrap(customTag);
-        byteBuffer.rewind();
-        saveFile.write(byteBuffer);
+      validateSavedFile(temporaryFile);
+      try {
+        Files.move(temporaryFile, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      } catch (AtomicMoveNotSupportedException e) {
+        Files.move(temporaryFile, destination, StandardCopyOption.REPLACE_EXISTING);
       }
-      if (hasId3v1Tag()) {
-        ByteBuffer byteBuffer = ByteBuffer.wrap(id3v1Tag.toBytes());
-        byteBuffer.rewind();
-        saveFile.write(byteBuffer);
+      moved = true;
+    } finally {
+      if (!moved) {
+        Files.deleteIfExists(temporaryFile);
       }
+    }
+  }
+
+  private void validateSavedFile(Path file) throws IOException {
+    try {
+      Mp3File savedFile = new Mp3File(file, bufferLength, true);
+      if (savedFile.frameCount == 0 || savedFile.startOffset < 0) {
+        throw new IOException("Saved file does not contain valid MPEG frames");
+      }
+    } catch (UnsupportedTagException | InvalidDataException e) {
+      throw new IOException("Saved file could not be validated", e);
+    }
+  }
+
+  private static void writeFully(SeekableByteChannel channel, ByteBuffer buffer) throws IOException {
+    while (buffer.hasRemaining()) {
+      channel.write(buffer);
     }
   }
 
@@ -282,10 +320,10 @@ public class Mp3File extends FileWrapper {
 
   private void scanFile(SeekableByteChannel seekableByteChannel) throws IOException, InvalidDataException {
     ByteBuffer byteBuffer = ByteBuffer.allocate(bufferLength);
-    int fileOffset = preScanFile(seekableByteChannel);
+    long fileOffset = preScanFile(seekableByteChannel);
     seekableByteChannel.position(fileOffset);
     boolean lastBlock = false;
-    int lastOffset = fileOffset;
+    long lastOffset = fileOffset;
     while (!lastBlock) {
       byteBuffer.clear();
       int bytesRead = seekableByteChannel.read(byteBuffer);
@@ -326,7 +364,7 @@ public class Mp3File extends FileWrapper {
     }
   }
 
-  private int scanBlockForStart(byte[] bytes, int bytesRead, int absoluteOffset, int offset) {
+  private int scanBlockForStart(byte[] bytes, int bytesRead, long absoluteOffset, int offset) {
     while (offset < bytesRead - MINIMUM_BUFFER_LENGTH) {
       if (bytes[offset] == (byte) 0xFF && (bytes[offset + 1] & (byte) 0xE0) == (byte) 0xE0) {
         try {
@@ -360,7 +398,7 @@ public class Mp3File extends FileWrapper {
     return offset;
   }
 
-  private int scanBlock(byte[] bytes, int bytesRead, int absoluteOffset, int offset) throws InvalidDataException {
+  private int scanBlock(byte[] bytes, int bytesRead, long absoluteOffset, int offset) throws InvalidDataException {
     while (offset < bytesRead - MINIMUM_BUFFER_LENGTH) {
       MpegFrame frame;
       try {
@@ -371,7 +409,7 @@ public class Mp3File extends FileWrapper {
         continue;
       }
       sanityCheckFrame(frame, absoluteOffset + offset);
-      int newEndOffset = absoluteOffset + offset + frame.getLengthInBytes() - 1;
+      long newEndOffset = absoluteOffset + offset + frame.getLengthInBytes() - 1;
       if (newEndOffset < maxEndOffset()) {
         endOffset = absoluteOffset + offset + frame.getLengthInBytes() - 1;
         frameCount++;
@@ -384,8 +422,8 @@ public class Mp3File extends FileWrapper {
     return offset;
   }
 
-  private int maxEndOffset() {
-    int maxEndOffset = (int) getLength();
+  private long maxEndOffset() {
+    long maxEndOffset = getLength();
     if (hasId3v1Tag()) maxEndOffset -= ID3v1Tag.TAG_LENGTH;
     return maxEndOffset;
   }
@@ -411,7 +449,7 @@ public class Mp3File extends FileWrapper {
     return false;
   }
 
-  private void sanityCheckFrame(MpegFrame frame, int offset) throws InvalidDataException {
+  private void sanityCheckFrame(MpegFrame frame, long offset) throws InvalidDataException {
     if (sampleRate != frame.getSampleRate()) throw new InvalidDataException("Inconsistent frame header");
     if (!layer.equals(frame.getLayer())) throw new InvalidDataException("Inconsistent frame header");
     if (!version.equals(frame.getVersion())) throw new InvalidDataException("Inconsistent frame header");
@@ -446,9 +484,9 @@ public class Mp3File extends FileWrapper {
     if (xingOffset == 0 || startOffset == 0) {
       id3v2Tag = null;
     } else {
-      int bufferLength;
-      if (hasXingFrame()) bufferLength = xingOffset;
-      else bufferLength = startOffset;
+      long tagLength = hasXingFrame() ? xingOffset : startOffset;
+      if (tagLength > Integer.MAX_VALUE) throw new InvalidDataException("ID3v2 tag is too large to load");
+      int bufferLength = (int) tagLength;
       ByteBuffer byteBuffer = ByteBuffer.allocate(bufferLength);
       seekableByteChannel.position(0);
       byteBuffer.clear();
@@ -463,63 +501,39 @@ public class Mp3File extends FileWrapper {
   }
 
   private void initCustomTag(SeekableByteChannel seekableByteChannel) throws IOException {
-    int bufferLength = (int) (getLength() - (endOffset + 1));
-    if (hasId3v1Tag()) bufferLength -= ID3v1Tag.TAG_LENGTH;
-    if (bufferLength <= 0) {
+    long tagLength = getLength() - (endOffset + 1);
+    if (hasId3v1Tag()) tagLength -= ID3v1Tag.TAG_LENGTH;
+    if (tagLength <= 0) {
       customTag = null;
     } else {
-      ByteBuffer byteBuffer = ByteBuffer.allocate(bufferLength);
+      if (tagLength > Integer.MAX_VALUE) throw new IOException("Custom tag is too large to load");
+      int customTagLength = (int) tagLength;
+      ByteBuffer byteBuffer = ByteBuffer.allocate(customTagLength);
       seekableByteChannel.position(endOffset + 1);
       byteBuffer.clear();
       int bytesRead = seekableByteChannel.read(byteBuffer);
       customTag = byteBuffer.array();
-      if (bytesRead < bufferLength) throw new IOException("Not enough bytes read");
+      if (bytesRead < customTagLength) throw new IOException("Not enough bytes read");
     }
   }
-
-
-
-
-  private byte[] readMPegFrames() throws IOException {
-    int start = xingOffset;
-    if (start < 0) start = startOffset;
-    if (start < 0 || endOffset < start) return new byte[0];
-    int size = endOffset - start+1;
-    byte[] buffer = new byte[size];
-    try (RandomAccessFile f = new RandomAccessFile(path.toFile(),"r")) {
-      f.seek(start);
-      int read = f.read(buffer);
-      if (read != size)
-        throw new IllegalStateException("Less bytes were read (" + read + ") than were expected (" + size + ")");
-    }
-    return buffer;
-  }
-
-  private void saveMpegFrames(SeekableByteChannel saveFile, byte[] frames) throws IOException {
-    saveFile.write(ByteBuffer.wrap(frames));
-  }
-
   private void saveMpegFrames(SeekableByteChannel saveFile) throws IOException {
-    int filePos = xingOffset;
+    long filePos = xingOffset;
     if (filePos < 0) filePos = startOffset;
     if (filePos < 0) return;
     if (endOffset < filePos) return;
     ByteBuffer byteBuffer = ByteBuffer.allocate(bufferLength);
+    long bytesRemaining = endOffset - filePos + 1;
     try (SeekableByteChannel seekableByteChannel = Files.newByteChannel(path, StandardOpenOption.READ)) {
       seekableByteChannel.position(filePos);
-      while (true) {
+      while (bytesRemaining > 0) {
         byteBuffer.clear();
+        byteBuffer.limit((int) Math.min(byteBuffer.capacity(), bytesRemaining));
         int bytesRead = seekableByteChannel.read(byteBuffer);
-        byteBuffer.rewind();
-        if (filePos + bytesRead <= endOffset) {
-          byteBuffer.limit(bytesRead);
-          saveFile.write(byteBuffer);
-          filePos += bytesRead;
-        } else {
-          byteBuffer.limit(endOffset - filePos + 1);
-          saveFile.write(byteBuffer);
-          break;
-        }
+        if (bytesRead <= 0) throw new IOException("Unexpected end of source while copying MPEG frames");
+        byteBuffer.flip();
+        writeFully(saveFile, byteBuffer);
+        filePos += bytesRead;
+        bytesRemaining -= bytesRead;
       }
     }
   }

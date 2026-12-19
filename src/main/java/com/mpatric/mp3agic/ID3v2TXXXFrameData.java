@@ -132,7 +132,7 @@ public class ID3v2TXXXFrameData extends AbstractID3v2FrameData {
 						useFrameUnsynchronisation,
 						frame.getData());
 
-				if (description == null || field.getDescription().toString().contains(description)) {
+				if (description == null || description.equals(field.getDescription().toString())) {
 					frames.put(frame, field);
 				}
 			} catch (InvalidDataException e) {

@@ -8,6 +8,7 @@ import java.nio.channels.SeekableByteChannel;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
 
 import static junit.framework.TestCase.assertFalse;
 import static org.junit.Assert.*;
@@ -140,6 +141,85 @@ public class Mp3FileTest {
     copyAndCheckTestMp3WithCustomTag(new File(MP3_WITH_ID3V1_AND_ID3V23_AND_CUSTOM_TAGS), 256);
     copyAndCheckTestMp3WithCustomTag(new File(MP3_WITH_ID3V1_AND_ID3V23_AND_CUSTOM_TAGS), 1024);
     copyAndCheckTestMp3WithCustomTag(new File(MP3_WITH_ID3V1_AND_ID3V23_AND_CUSTOM_TAGS), 5000);
+  }
+
+  @Test
+  public void shouldPreserveExistingDestinationWhenSaveFails() throws Exception {
+    byte[] originalDestination = {1, 2, 3, 4};
+    java.nio.file.Path destination = Files.createTempFile("mp3agic-save-failure", ".mp3");
+    try {
+      Files.write(destination, originalDestination);
+      Mp3File mp3File = new Mp3File(MP3_WITH_NO_TAGS);
+      ID3v2 id3v2Tag = new ID3v24Tag();
+      ID3v2FrameSet obsoleteFrameSet = new ID3v2FrameSet("ABC");
+      obsoleteFrameSet.addFrame(new ID3v2ObseleteFrame("ABC", new byte[]{1}));
+      id3v2Tag.getFrameSets().put("ABC", obsoleteFrameSet);
+      mp3File.setId3v2Tag(id3v2Tag);
+
+      try {
+        mp3File.save(destination);
+        fail("NotSupportedException expected but not thrown");
+      } catch (NotSupportedException expected) {
+        assertArrayEquals(originalDestination, Files.readAllBytes(destination));
+      }
+    } finally {
+      Files.deleteIfExists(destination);
+    }
+  }
+
+  @Test
+  public void shouldSaveTagUpdatesWithoutChangingMpegFrames() throws Exception {
+    java.nio.file.Path destination = Files.createTempFile("mp3agic-save-success", ".mp3");
+    try {
+      Mp3File source = new Mp3File(MP3_WITH_NO_TAGS);
+      source.setId3v2Tag(new ID3v24Tag());
+      source.getId3v2Tag().setTitle("Saved title");
+      source.save(destination);
+
+      Mp3File saved = new Mp3File(destination);
+      assertEquals("Saved title", saved.getId3v2Tag().getTitle());
+      assertEquals(source.getFrameCount(), saved.getFrameCount());
+
+      byte[] sourceBytes = Files.readAllBytes(Paths.get(MP3_WITH_NO_TAGS));
+      byte[] savedBytes = Files.readAllBytes(destination);
+      int sourceMpegStart = Math.toIntExact(source.getXingOffsetLong() >= 0
+        ? source.getXingOffsetLong()
+        : source.getStartOffsetLong());
+      int savedMpegStart = Math.toIntExact(saved.getXingOffsetLong() >= 0
+        ? saved.getXingOffsetLong()
+        : saved.getStartOffsetLong());
+      int sourceMpegEnd = Math.toIntExact(source.getEndOffsetLong() + 1);
+      int savedMpegEnd = Math.toIntExact(saved.getEndOffsetLong() + 1);
+      assertArrayEquals(
+        Arrays.copyOfRange(sourceBytes, sourceMpegStart, sourceMpegEnd),
+        Arrays.copyOfRange(savedBytes, savedMpegStart, savedMpegEnd));
+    } finally {
+      Files.deleteIfExists(destination);
+    }
+  }
+
+  @Test
+  public void shouldExposeLongOffsets() throws Exception {
+    Mp3File mp3File = new Mp3File(MP3_WITH_NO_TAGS);
+
+    assertEquals((long) mp3File.getStartOffset(), mp3File.getStartOffsetLong());
+    assertEquals((long) mp3File.getEndOffset(), mp3File.getEndOffsetLong());
+    assertEquals((long) mp3File.getXingOffset(), mp3File.getXingOffsetLong());
+  }
+
+  @Test
+  public void shouldRejectSavingOverSourceFileWithoutChangingIt() throws Exception {
+    Mp3File mp3File = new Mp3File(MP3_WITH_NO_TAGS);
+    byte[] originalBytes = Files.readAllBytes(Paths.get(MP3_WITH_NO_TAGS));
+
+    try {
+      mp3File.save(Paths.get(MP3_WITH_NO_TAGS));
+      fail("IllegalArgumentException expected but not thrown");
+    } catch (IllegalArgumentException expected) {
+      assertEquals("Save filename same as source filename", expected.getMessage());
+    }
+
+    assertArrayEquals(originalBytes, Files.readAllBytes(Paths.get(MP3_WITH_NO_TAGS)));
   }
 
   @Test
