@@ -38,6 +38,17 @@ public class ID3v2ChapterFrameDataTest {
   }
 
   @Test
+  public void shouldRoundTripNonAsciiId() throws Exception {
+    ID3v2ChapterFrameData original = new ID3v2ChapterFrameData(false, "chä", 1, 2, 3, 4);
+
+    ID3v2ChapterFrameData parsed = new ID3v2ChapterFrameData(false, original.packFrameData());
+
+    assertEquals("chä", parsed.getId());
+    assertEquals(1, parsed.getStartTime());
+    assertEquals(4, parsed.getEndOffset());
+  }
+
+  @Test
   public void notEqualIfUnsynchronizationNotEqual() {
     ID3v2ChapterFrameData frameData1 = new ID3v2ChapterFrameData(false, "ch1", 1, 380, 3, 400);
     ID3v2ChapterFrameData frameData2 = new ID3v2ChapterFrameData(true, "ch1", 1, 380, 3, 400);

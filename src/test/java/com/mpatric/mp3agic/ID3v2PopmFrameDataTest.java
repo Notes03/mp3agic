@@ -93,6 +93,19 @@ public class ID3v2PopmFrameDataTest {
   }
 
   @Test
+  public void shouldPackNonAsciiAddressUsingSingleByteEncoding() throws Exception {
+    ID3v2PopmFrameData frameData = new ID3v2PopmFrameData(false, 1);
+    frameData.setAddress("café");
+
+    byte[] packed = frameData.packFrameData();
+    ID3v2PopmFrameData parsed = new ID3v2PopmFrameData(false, packed);
+
+    assertEquals(6, packed.length);
+    assertEquals((byte) 0xE9, packed[3]);
+    assertEquals("café", parsed.getAddress());
+  }
+
+  @Test
   public void hashCodeOfTwoDifferentObjectsAreDifferent() {
     ID3v2PopmFrameData iD3v2PopmFrameData1 = new ID3v2PopmFrameData(false, 0);
     ID3v2PopmFrameData iD3v2PopmFrameData2 = new ID3v2PopmFrameData(false, 1);

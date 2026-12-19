@@ -3,6 +3,7 @@ package com.mpatric.mp3agic;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
 import static org.junit.Assert.*;
 
@@ -37,6 +38,31 @@ public class ID3v2ChapterTOCFrameDataTest {
     ID3v2TextFrameData subFrameData2 = new ID3v2TextFrameData(false, new EncodedText("Hello there"));
     frameData2.addSubframe("TIT2", subFrameData2);
     assertEquals(frameData1, frameData2);
+  }
+
+  @Test
+  public void shouldRoundTripNonAsciiIds() throws Exception {
+    String[] children = {"chä"};
+    ID3v2ChapterTOCFrameData original = new ID3v2ChapterTOCFrameData(false, true, true, "töc", children);
+
+    ID3v2ChapterTOCFrameData parsed = new ID3v2ChapterTOCFrameData(false, original.packFrameData());
+
+    assertEquals("töc", parsed.getId());
+    assertArrayEquals(children, parsed.getChildren());
+  }
+
+  @Test
+  public void shouldParseUnsignedChildCounts() throws Exception {
+    for (int childCount : new int[]{128, 255}) {
+      String[] children = new String[childCount];
+      Arrays.fill(children, "ch");
+      ID3v2ChapterTOCFrameData original = new ID3v2ChapterTOCFrameData(false, true, false, "toc", children);
+
+      ID3v2ChapterTOCFrameData parsed = new ID3v2ChapterTOCFrameData(false, original.packFrameData());
+
+      assertEquals(childCount, parsed.getChildren().length);
+      assertArrayEquals(children, parsed.getChildren());
+    }
   }
 
   @Test

@@ -1,6 +1,7 @@
 package com.mpatric.mp3agic;
 
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
 public class ID3v2ChapterFrameData extends AbstractID3v2FrameData {
@@ -148,7 +149,6 @@ public class ID3v2ChapterFrameData extends AbstractID3v2FrameData {
 
     id = ByteBufferUtils.extractNullTerminatedString(bb);
 
-    bb.position(id.length() + 1);
     startTime = bb.getInt();
     endTime = bb.getInt();
     startOffset = bb.getInt();
@@ -165,7 +165,7 @@ public class ID3v2ChapterFrameData extends AbstractID3v2FrameData {
   @Override
   protected byte[] packFrameData() {
     ByteBuffer bb = ByteBuffer.allocate(getLength());
-    bb.put(id.getBytes());
+    bb.put(id.getBytes(StandardCharsets.ISO_8859_1));
     bb.put((byte) 0);
 
     bb.putInt(startTime);
@@ -188,7 +188,7 @@ public class ID3v2ChapterFrameData extends AbstractID3v2FrameData {
     int length = 1;
     length += 16;
     if (id != null)
-      length += id.length();
+      length += id.getBytes(StandardCharsets.ISO_8859_1).length;
     if (subframes != null) {
       for (ID3v2Frame frame : subframes) {
         length += frame.getLength();
