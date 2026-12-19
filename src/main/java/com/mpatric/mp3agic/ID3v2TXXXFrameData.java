@@ -3,6 +3,7 @@ package com.mpatric.mp3agic;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 public class ID3v2TXXXFrameData extends AbstractID3v2FrameData {
 
@@ -112,7 +113,8 @@ public class ID3v2TXXXFrameData extends AbstractID3v2FrameData {
 		if (getClass() != obj.getClass()) {
 			return false;
 		}
-		return false;
+		ID3v2TXXXFrameData other = (ID3v2TXXXFrameData) obj;
+		return Objects.equals(description, other.description) && Objects.equals(value, other.value);
 	}
 
 	public static Map<ID3v2Frame, ID3v2TXXXFrameData> extractAllFrames(

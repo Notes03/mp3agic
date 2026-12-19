@@ -7,8 +7,31 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 
 public class ID3v2TXXXFrameDataTest {
+
+	@Test
+	public void shouldCompareDescriptionAndValue() {
+		ID3v2TXXXFrameData first = new ID3v2TXXXFrameData(false, new EncodedText("artist"), new EncodedText("Example"));
+		ID3v2TXXXFrameData equivalent = new ID3v2TXXXFrameData(false, new EncodedText("artist"), new EncodedText("Example"));
+		ID3v2TXXXFrameData differentDescription = new ID3v2TXXXFrameData(false, new EncodedText("album"), new EncodedText("Example"));
+		ID3v2TXXXFrameData differentValue = new ID3v2TXXXFrameData(false, new EncodedText("artist"), new EncodedText("Other"));
+
+		assertEquals(first, equivalent);
+		assertNotEquals(first, differentDescription);
+		assertNotEquals(first, differentValue);
+	}
+
+	@Test
+	public void shouldCompareNullDescriptionAndValue() {
+		ID3v2TXXXFrameData first = new ID3v2TXXXFrameData(false, null, null);
+		ID3v2TXXXFrameData equivalent = new ID3v2TXXXFrameData(false, null, null);
+		ID3v2TXXXFrameData withValue = new ID3v2TXXXFrameData(false, null, new EncodedText("Example"));
+
+		assertEquals(first, equivalent);
+		assertNotEquals(first, withValue);
+	}
 
 	@Test
 	public void test() throws Exception {
