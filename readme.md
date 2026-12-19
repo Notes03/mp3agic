@@ -41,8 +41,8 @@ mp3agic uses various tools to ease the development process.
 
 To build mp3agic, you will need:
 
-* [JDK 8+](http://www.oracle.com/technetwork/java/javase/downloads/index.html) - Oracle or OpenJDK
-* [maven](http://maven.apache.org/) - Version 3 recommended
+* [JDK 17+](http://www.oracle.com/technetwork/java/javase/downloads/index.html) - Oracle or OpenJDK
+* [maven](http://maven.apache.org/) - Version 3.9.0 or later
 
 After installing these tools simply run 'mvn clean package' and find the jar in the target folder.
 
