@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 public class FileWrapper {
@@ -18,19 +19,17 @@ public class FileWrapper {
   }
 
   public FileWrapper(String filename) throws IOException {
-    this.path = Paths.get(filename);
+    this.path = Paths.get(Objects.requireNonNull(filename, "filename"));
     init();
   }
 
   public FileWrapper(File file) throws IOException {
-    if (file == null) throw new NullPointerException();
-    this.path = file.toPath();
+    this.path = Objects.requireNonNull(file, "file").toPath();
     init();
   }
 
   public FileWrapper(Path path) throws IOException {
-    if (path == null) throw new NullPointerException();
-    this.path = path;
+    this.path = Objects.requireNonNull(path, "path");
     init();
   }
 

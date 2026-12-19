@@ -228,6 +228,25 @@ public class ID3v2ChapterTOCFrameDataTest {
   }
 
   @Test
+  public void shouldProtectChildrenAndSubframeCollectionFromExternalChanges() {
+    String[] children = {"ch1", "ch2"};
+    ID3v2ChapterTOCFrameData frameData = new ID3v2ChapterTOCFrameData(false, true, false, "toc", children);
+    children[0] = "changed";
+    assertArrayEquals(new String[]{"ch1", "ch2"}, frameData.getChildren());
+
+    String[] returnedChildren = frameData.getChildren();
+    returnedChildren[0] = "changed";
+    assertArrayEquals(new String[]{"ch1", "ch2"}, frameData.getChildren());
+
+    ArrayList<ID3v2Frame> subframes = new ArrayList<>();
+    subframes.add(new ID3v2Frame("TIT2", new byte[0]));
+    frameData.setSubframes(subframes);
+    subframes.clear();
+    assertEquals(1, frameData.getSubframes().size());
+    assertThrows(UnsupportedOperationException.class, () -> frameData.getSubframesList().clear());
+  }
+
+  @Test
   public void getsAndSetsSubframes() {
     ID3v2ChapterTOCFrameData frameData = new ID3v2ChapterTOCFrameData(false);
     ArrayList<ID3v2Frame> subframes = new ArrayList<>(2);

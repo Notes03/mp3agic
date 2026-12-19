@@ -9,6 +9,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Paths;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 import static org.junit.Assert.assertTrue;
 
 public class FileWrapperTest {
@@ -71,5 +72,25 @@ public class FileWrapperTest {
   @Test(expected = NullPointerException.class)
   public void shouldFailForNullPath() throws IOException {
     new FileWrapper((java.nio.file.Path) null);
+  }
+
+  @Test
+  public void shouldExplainNullArguments() throws IOException {
+    assertNullArgumentMessage("filename", () -> new FileWrapper((String) null));
+    assertNullArgumentMessage("file", () -> new FileWrapper((File) null));
+    assertNullArgumentMessage("path", () -> new FileWrapper((java.nio.file.Path) null));
+  }
+
+  private void assertNullArgumentMessage(String expectedMessage, ThrowingRunnable constructor) throws IOException {
+    try {
+      constructor.run();
+      fail("Expected NullPointerException");
+    } catch (NullPointerException exception) {
+      assertEquals(expectedMessage, exception.getMessage());
+    }
+  }
+
+  private interface ThrowingRunnable {
+    void run() throws IOException;
   }
 }

@@ -4,6 +4,8 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 public class ID3v2ChapterTOCFrameData extends AbstractID3v2FrameData {
 
@@ -23,7 +25,7 @@ public class ID3v2ChapterTOCFrameData extends AbstractID3v2FrameData {
     this.isRoot = isRoot;
     this.isOrdered = isOrdered;
     this.id = id;
-    this.children = children;
+    this.children = children == null ? null : children.clone();
   }
 
   public ID3v2ChapterTOCFrameData(boolean unsynchronisation, byte[] bytes)
@@ -61,29 +63,37 @@ public class ID3v2ChapterTOCFrameData extends AbstractID3v2FrameData {
   }
 
   public String[] getChildren() {
-    return children;
+    return children == null ? null : children.clone();
   }
 
   public void setChildren(String[] children) {
-    this.children = children;
+    this.children = children == null ? null : children.clone();
   }
 
   @Deprecated
   public String[] getChilds() {
-    return children;
+    return getChildren();
   }
 
   @Deprecated
   public void setChilds(String[] childs) {
-    this.children = childs;
+    setChildren(childs);
   }
 
   public ArrayList<ID3v2Frame> getSubframes() {
-    return subframes;
+    return subframes == null ? null : new ArrayList<>(subframes);
   }
 
   public void setSubframes(ArrayList<ID3v2Frame> subframes) {
-    this.subframes = subframes;
+    this.subframes = subframes == null ? null : new ArrayList<>(subframes);
+  }
+
+  /**
+   * Returns an unmodifiable snapshot of the subframes.
+   */
+  public List<ID3v2Frame> getSubframesList() {
+    ArrayList<ID3v2Frame> snapshot = subframes == null ? new ArrayList<>() : new ArrayList<>(subframes);
+    return Collections.unmodifiableList(snapshot);
   }
 
   @Override

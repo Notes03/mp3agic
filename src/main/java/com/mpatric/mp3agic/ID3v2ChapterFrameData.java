@@ -3,6 +3,8 @@ package com.mpatric.mp3agic;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class ID3v2ChapterFrameData extends AbstractID3v2FrameData {
 
@@ -78,11 +80,19 @@ public class ID3v2ChapterFrameData extends AbstractID3v2FrameData {
   }
 
   public ArrayList<ID3v2Frame> getSubframes() {
-    return subframes;
+    return subframes == null ? null : new ArrayList<>(subframes);
   }
 
   public void setSubframes(ArrayList<ID3v2Frame> subframes) {
-    this.subframes = subframes;
+    this.subframes = subframes == null ? null : new ArrayList<>(subframes);
+  }
+
+  /**
+   * Returns an unmodifiable snapshot of the subframes.
+   */
+  public List<ID3v2Frame> getSubframesList() {
+    ArrayList<ID3v2Frame> snapshot = subframes == null ? new ArrayList<>() : new ArrayList<>(subframes);
+    return Collections.unmodifiableList(snapshot);
   }
 
   @Override

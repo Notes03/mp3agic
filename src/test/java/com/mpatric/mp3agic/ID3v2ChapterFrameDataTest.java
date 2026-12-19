@@ -220,6 +220,21 @@ public class ID3v2ChapterFrameDataTest {
     assertEquals(subframes, frameData.getSubframes());
   }
 
+  @Test
+  public void shouldProtectSubframeCollectionFromExternalChanges() {
+    ID3v2ChapterFrameData frameData = new ID3v2ChapterFrameData(false);
+    ArrayList<ID3v2Frame> subframes = new ArrayList<>();
+    subframes.add(new ID3v2Frame("TIT2", new byte[0]));
+    frameData.setSubframes(subframes);
+
+    subframes.clear();
+    assertEquals(1, frameData.getSubframes().size());
+
+    frameData.getSubframes().clear();
+    assertEquals(1, frameData.getSubframes().size());
+    assertThrows(UnsupportedOperationException.class, () -> frameData.getSubframesList().clear());
+  }
+
   private static class UnsupportedSerializationFrame extends ID3v2Frame {
 
     private UnsupportedSerializationFrame() {
