@@ -5,6 +5,7 @@ import org.junit.Test;
 import java.io.File;
 import java.io.IOException;
 import java.nio.channels.SeekableByteChannel;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
@@ -146,7 +147,8 @@ public class Mp3FileTest {
   @Test
   public void shouldPreserveExistingDestinationWhenSaveFails() throws Exception {
     byte[] originalDestination = {1, 2, 3, 4};
-    java.nio.file.Path destination = Files.createTempFile("mp3agic-save-failure", ".mp3");
+    java.nio.file.Path directory = Files.createTempDirectory("mp3agic-save-failure");
+    java.nio.file.Path destination = directory.resolve("destination.mp3");
     try {
       Files.write(destination, originalDestination);
       Mp3File mp3File = new Mp3File(MP3_WITH_NO_TAGS);
@@ -162,8 +164,62 @@ public class Mp3FileTest {
       } catch (NotSupportedException expected) {
         assertArrayEquals(originalDestination, Files.readAllBytes(destination));
       }
+      assertNoTemporaryFiles(directory);
     } finally {
-      Files.deleteIfExists(destination);
+      deleteDirectoryContents(directory);
+    }
+  }
+
+  @Test
+  public void shouldReplaceExistingDestinationWithValidatedMp3() throws Exception {
+    byte[] originalDestination = {1, 2, 3, 4};
+    java.nio.file.Path directory = Files.createTempDirectory("mp3agic-save-replace");
+    java.nio.file.Path destination = directory.resolve("destination.mp3");
+    try {
+      Files.write(destination, originalDestination);
+      Mp3File source = new Mp3File(MP3_WITH_NO_TAGS);
+      source.setId3v2Tag(new ID3v24Tag());
+      source.getId3v2Tag().setTitle("Replaced title");
+
+      source.save(destination);
+
+      Mp3File saved = new Mp3File(destination);
+      assertEquals("Replaced title", saved.getId3v2Tag().getTitle());
+      assertEquals(source.getFrameCount(), saved.getFrameCount());
+      assertFalse(Arrays.equals(originalDestination, Files.readAllBytes(destination)));
+      assertNoTemporaryFiles(directory);
+    } finally {
+      deleteDirectoryContents(directory);
+    }
+  }
+
+  @Test
+  public void shouldHandleOpenDestinationWhileSaving() throws Exception {
+    byte[] originalDestination = {1, 2, 3, 4};
+    java.nio.file.Path directory = Files.createTempDirectory("mp3agic-save-open-file");
+    java.nio.file.Path destination = directory.resolve("destination.mp3");
+    try {
+      Files.write(destination, originalDestination);
+      Mp3File source = new Mp3File(MP3_WITH_NO_TAGS);
+      boolean savedWhileOpen = false;
+      try (SeekableByteChannel openDestination = Files.newByteChannel(destination, StandardOpenOption.READ)) {
+        assertEquals(0L, openDestination.position());
+        try {
+          source.save(destination);
+          savedWhileOpen = true;
+        } catch (IOException expectedOnSomeFileSystems) {
+          assertArrayEquals(originalDestination, Files.readAllBytes(destination));
+          assertNoTemporaryFiles(directory);
+        }
+      }
+
+      if (!savedWhileOpen) {
+        source.save(destination);
+      }
+      assertEquals(source.getFrameCount(), new Mp3File(destination).getFrameCount());
+      assertNoTemporaryFiles(directory);
+    } finally {
+      deleteDirectoryContents(directory);
     }
   }
 
@@ -541,6 +597,21 @@ public class Mp3FileTest {
     assertEquals(1, (mp3File.getBitrates().get(32)).getValue());
     assertEquals(156, mp3File.getLengthInMilliseconds());
     return mp3File;
+  }
+
+  private void assertNoTemporaryFiles(java.nio.file.Path directory) throws IOException {
+    try (DirectoryStream<java.nio.file.Path> temporaryFiles = Files.newDirectoryStream(directory, "mp3agic-*.tmp")) {
+      assertFalse("Temporary save file should have been removed", temporaryFiles.iterator().hasNext());
+    }
+  }
+
+  private void deleteDirectoryContents(java.nio.file.Path directory) throws IOException {
+    try (DirectoryStream<java.nio.file.Path> files = Files.newDirectoryStream(directory)) {
+      for (java.nio.file.Path file : files) {
+        Files.deleteIfExists(file);
+      }
+    }
+    Files.deleteIfExists(directory);
   }
 
   private static class Mp3FileForTesting extends Mp3File {

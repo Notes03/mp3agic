@@ -76,6 +76,11 @@ System.out.println("Has custom tag?: " + (mp3file.hasCustomTag() ? "YES" : "NO")
 mp3file.save("MyMp3File.mp3");
 ```
 
+Saving writes and validates a temporary file in the destination directory before replacing the destination. Existing
+destination file-system attributes (such as permissions, ACLs, or timestamps) are not guaranteed to be preserved.
+Replacing a destination that is open may fail depending on the operating system and file-system provider; close other
+handles before saving when possible.
+
 ### Removing ID3 and custom tags from an mp3 file
 
 ```java

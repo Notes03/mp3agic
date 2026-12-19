@@ -227,6 +227,11 @@ public class Mp3File extends FileWrapper {
     save(Paths.get(newFilename));
   }
 
+  /**
+   * Saves the MP3 to the destination after writing and validating a temporary file in the destination directory.
+   * Existing destination file attributes are not guaranteed to be preserved when the temporary file replaces it.
+   * Replacing a destination that is open may fail depending on the operating system and file-system provider.
+   */
   public void save(Path newFilename) throws IOException, NotSupportedException {
     Path destination = newFilename.toAbsolutePath();
     if (path.toAbsolutePath().normalize().equals(destination.normalize())) {

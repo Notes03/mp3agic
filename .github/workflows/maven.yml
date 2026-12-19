@@ -23,3 +23,16 @@ jobs:
         distribution: 'temurin'
     - name: Build with Maven
       run: mvn verify
+
+  windows-save-behavior:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up JDK
+      uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+    - name: Test save edge cases on Windows
+      run: mvn -Dtest=Mp3FileTest#shouldPreserveExistingDestinationWhenSaveFails+shouldReplaceExistingDestinationWithValidatedMp3+shouldHandleOpenDestinationWhileSaving test
