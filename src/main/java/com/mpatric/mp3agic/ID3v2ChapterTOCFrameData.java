@@ -186,7 +186,7 @@ public class ID3v2ChapterTOCFrameData extends AbstractID3v2FrameData {
       try {
         bb.put(frame.toBytes());
       } catch (NotSupportedException e) {
-        e.printStackTrace();
+        throw new IllegalStateException("Unable to serialize CTOC subframe " + frame.getId(), e);
       }
     }
     return bb.array();

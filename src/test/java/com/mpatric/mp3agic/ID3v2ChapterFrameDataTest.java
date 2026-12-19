@@ -49,6 +49,16 @@ public class ID3v2ChapterFrameDataTest {
   }
 
   @Test
+  public void shouldFailWhenSubframeCannotBeSerialized() {
+    ID3v2ChapterFrameData frameData = new ID3v2ChapterFrameData(false, "ch1", 1, 2, 3, 4);
+    frameData.setSubframes(new ArrayList<>(java.util.Collections.singletonList(new UnsupportedSerializationFrame())));
+
+    IllegalStateException exception = assertThrows(IllegalStateException.class, frameData::packFrameData);
+
+    assertTrue(exception.getCause() instanceof NotSupportedException);
+  }
+
+  @Test
   public void notEqualIfUnsynchronizationNotEqual() {
     ID3v2ChapterFrameData frameData1 = new ID3v2ChapterFrameData(false, "ch1", 1, 380, 3, 400);
     ID3v2ChapterFrameData frameData2 = new ID3v2ChapterFrameData(true, "ch1", 1, 380, 3, 400);
@@ -208,5 +218,17 @@ public class ID3v2ChapterFrameDataTest {
     subframes.add(new ID3v2Frame("", new byte[]{1, 0, 1, 0}));
     frameData.setSubframes(subframes);
     assertEquals(subframes, frameData.getSubframes());
+  }
+
+  private static class UnsupportedSerializationFrame extends ID3v2Frame {
+
+    private UnsupportedSerializationFrame() {
+      super("TIT2", new byte[0]);
+    }
+
+    @Override
+    public byte[] toBytes() throws NotSupportedException {
+      throw new NotSupportedException("Cannot serialize test frame");
+    }
   }
 }

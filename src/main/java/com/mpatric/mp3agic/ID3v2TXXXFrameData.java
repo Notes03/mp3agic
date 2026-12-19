@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.logging.Logger;
 
 public class ID3v2TXXXFrameData extends AbstractID3v2FrameData {
 
 	protected static final String TAG = "ID3::TXXX";
+	private static final Logger LOGGER = Logger.getLogger(ID3v2TXXXFrameData.class.getName());
 
 	public static final String ID_FIELD = "TXXX";
 
@@ -31,7 +33,13 @@ public class ID3v2TXXXFrameData extends AbstractID3v2FrameData {
 
 	@Override
 	protected void unpackFrameData(byte[] bytes) throws InvalidDataException {
+		if (bytes.length == 0) {
+			throw new InvalidDataException("TXXX frame is empty");
+		}
 		int marker = BufferTools.indexOfTerminatorForEncoding(bytes, 1, bytes[0]);
+		if (marker < 1) {
+			throw new InvalidDataException("TXXX frame description is not null-terminated");
+		}
 
 		description = new EncodedText(bytes[0], BufferTools.copyBuffer(bytes, 1, marker - 1));
 
@@ -138,7 +146,7 @@ public class ID3v2TXXXFrameData extends AbstractID3v2FrameData {
 					frames.put(frame, field);
 				}
 			} catch (InvalidDataException e) {
-				e.printStackTrace();
+				LOGGER.warning("Skipping malformed TXXX frame: " + e.getMessage());
 			}
 		}
 

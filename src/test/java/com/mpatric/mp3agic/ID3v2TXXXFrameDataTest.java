@@ -8,6 +8,7 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 
 public class ID3v2TXXXFrameDataTest {
 
@@ -31,6 +32,16 @@ public class ID3v2TXXXFrameDataTest {
 
 		assertEquals(first, equivalent);
 		assertNotEquals(first, withValue);
+	}
+
+	@Test
+	public void shouldSkipMalformedFramesDuringExtraction() {
+		Map<String, ID3v2FrameSet> frameSets = new HashMap<>();
+		ID3v2FrameSet frameSet = new ID3v2FrameSet(ID3v2TXXXFrameData.ID_FIELD);
+		frameSet.addFrame(new ID3v2Frame(ID3v2TXXXFrameData.ID_FIELD, new byte[]{0, 'x'}));
+		frameSets.put(ID3v2TXXXFrameData.ID_FIELD, frameSet);
+
+		assertTrue(ID3v2TXXXFrameData.extractAll(frameSets, false).isEmpty());
 	}
 
 	@Test
